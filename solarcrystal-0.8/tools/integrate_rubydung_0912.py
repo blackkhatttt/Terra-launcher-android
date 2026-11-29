@@ -53,10 +53,19 @@ activity = (app / "MinecraftPreviewActivity.java").read_text(encoding="utf-8")
 renderer = (app / "RubyDungVoxelRenderer.java").read_text(encoding="utf-8")
 for marker in ('actionButton("BREAK")', 'actionButton("PLACE")',
                'actionButton("BLOCK")', 'actionButton("JUMP")',
-               'class JoystickOverlay extends View', 'drawStick(canvas, leftCenterX',
-               'drawStick(canvas, rightCenterX', 'MotionEvent.ACTION_POINTER_DOWN'):
+               'class JoystickView extends View',
+               'new JoystickView(false)', 'new JoystickView(true)',
+               'if (cameraStick)', 'renderer.rotate(yaw, pitch)',
+               'renderer.setMovement(forward, strafe)',
+               'MotionEvent.ACTION_DOWN', 'MotionEvent.ACTION_MOVE'):
     if marker not in activity:
         raise SystemExit(f"Missing Android touch control: {marker}")
+if activity.count("new JoystickView(") != 2:
+    raise SystemExit("Expected exactly two independent joystick views")
+if "surface.queueEvent(() -> renderer.rotate(yaw, pitch))" not in activity:
+    raise SystemExit("Camera input is not queued independently on the GL thread")
+if "surface.queueEvent(() -> renderer.setMovement(forward, strafe))" not in activity:
+    raise SystemExit("Movement input is not queued independently on the GL thread")
 for marker in ("void breakBlock()", "void placeBlock()", "void nextBlock()",
                "void setLookInput(float horizontal, float vertical)",
                "player.rotate(lookHorizontal", "world.pick(origin, direction, 6.0)",
