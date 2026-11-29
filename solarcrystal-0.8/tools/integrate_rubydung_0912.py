@@ -54,6 +54,7 @@ renderer = (app / "RubyDungVoxelRenderer.java").read_text(encoding="utf-8")
 for marker in ('actionButton("BREAK")', 'actionButton("PLACE")',
                'actionButton("BLOCK")', 'actionButton("JUMP")',
                'class JoystickView extends View',
+               'root.setMotionEventSplittingEnabled(true)',
                'new JoystickView(false)', 'new JoystickView(true)',
                'if (cameraStick)', 'renderer.rotate(yaw, pitch)',
                'renderer.setMovement(forward, strafe)',
