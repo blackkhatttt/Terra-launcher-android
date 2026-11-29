@@ -68,8 +68,8 @@ if "surface.queueEvent(() -> renderer.rotate(yaw, pitch))" not in activity:
 if "surface.queueEvent(() -> renderer.setMovement(forward, strafe))" not in activity:
     raise SystemExit("Movement input is not queued independently on the GL thread")
 for marker in ("void breakBlock()", "void placeBlock()", "void nextBlock()",
-               "void setLookInput(float horizontal, float vertical)",
-               "player.rotate(lookHorizontal", "world.pick(origin, direction, 6.0)",
+               "void rotate(float yawDelta, float pitchDelta)",
+               "player.rotate(yawDelta, pitchDelta)", "world.pick(origin, direction, 6.0)",
                "GLES20.glBufferData"):
     if marker not in renderer:
         raise SystemExit(f"Missing voxel interaction implementation: {marker}")
