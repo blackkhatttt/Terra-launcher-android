@@ -1,5 +1,6 @@
 # SolarCrystal 0.9.12 touch block interaction and dual-joystick regression suite
 # The integration script validates two split-motion JoystickView controls.
+# JVM regression tests validate placement, breaking, ray selection and mesh rebuild.
 name: Build Universe Launcher 0.9.12 - Touch Block Interaction
 # Keep Java string escapes intact in the 0.9.8 Android integration.
 # Retry after making legacy Gradle version normalization tolerant of multiple declarations.
