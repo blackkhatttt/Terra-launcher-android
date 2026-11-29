@@ -33,6 +33,7 @@ public final class MinecraftPreviewActivity extends Activity {
         window.setNavigationBarColor(Color.BLACK);
 
         FrameLayout root = new FrameLayout(this);
+        root.setMotionEventSplittingEnabled(true);
         surface = new GLSurfaceView(this);
         surface.setEGLContextClientVersion(2);
         renderer = new RubyDungVoxelRenderer();
