@@ -8,6 +8,8 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.KeyEvent;
+import com.universe.solarcrystal.RubyDungInputState;
 import android.view.View;
 import android.view.Window;
 import android.opengl.GLSurfaceView;
@@ -223,6 +225,30 @@ public final class MinecraftPreviewActivity extends Activity {
             }
             invalidate();
         }
+    }
+
+
+    private int lwjglKeyForAndroid(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_W: case KeyEvent.KEYCODE_DPAD_UP: return RubyDungInputState.KEY_W;
+            case KeyEvent.KEYCODE_A: case KeyEvent.KEYCODE_DPAD_LEFT: return RubyDungInputState.KEY_A;
+            case KeyEvent.KEYCODE_S: case KeyEvent.KEYCODE_DPAD_DOWN: return RubyDungInputState.KEY_S;
+            case KeyEvent.KEYCODE_D: case KeyEvent.KEYCODE_DPAD_RIGHT: return RubyDungInputState.KEY_D;
+            case KeyEvent.KEYCODE_SPACE: return RubyDungInputState.KEY_SPACE;
+            case KeyEvent.KEYCODE_SHIFT_LEFT: return RubyDungInputState.KEY_LSHIFT;
+            case KeyEvent.KEYCODE_SHIFT_RIGHT: return RubyDungInputState.KEY_RSHIFT;
+            case KeyEvent.KEYCODE_ESCAPE: return RubyDungInputState.KEY_ESCAPE;
+            default: return -1;
+        }
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = lwjglKeyForAndroid(event.getKeyCode());
+        if (key >= 0 && renderer != null) {
+            renderer.setKeyState(key, event.getAction() == KeyEvent.ACTION_DOWN);
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
