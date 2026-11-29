@@ -591,13 +591,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/voxel-interaction/classes"
-          javac --release 8 -Xlint:all -Werror -d "$RUNNER_TEMP/voxel-interaction/classes" \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungRayPicker.java \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungPickingScene.java \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungBlockWorld.java \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelMesher.java \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelMeshData.java \\
-            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelBlockWorldFactory.java \\
+          javac --release 8 -Xlint:all -Werror -d "$RUNNER_TEMP/voxel-interaction/classes" \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungRayPicker.java \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungPickingScene.java \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungBlockWorld.java \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelMesher.java \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelMeshData.java \
+            solarcrystal-0.8/src/main/java/com/universe/solarcrystal/RubyDungVoxelBlockWorldFactory.java \
             solarcrystal-0.8/tests/RubyDungVoxelWorldInteractionTest.java
           java -cp "$RUNNER_TEMP/voxel-interaction/classes" RubyDungVoxelWorldInteractionTest
 
