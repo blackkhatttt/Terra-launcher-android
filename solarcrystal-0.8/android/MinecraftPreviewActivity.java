@@ -118,6 +118,7 @@ public final class MinecraftPreviewActivity extends Activity {
         private float centerX, centerY, knobX, knobY, radius;
         private float lastTouchX, lastTouchY;
         private boolean active;
+        private int activePointerId = MotionEvent.INVALID_POINTER_ID;
 
         JoystickView(boolean cameraStick) {
             super(MinecraftPreviewActivity.this);
@@ -150,54 +151,77 @@ public final class MinecraftPreviewActivity extends Activity {
 
         @Override public boolean onTouchEvent(MotionEvent event) {
             int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-                float x = event.getX();
-                float y = event.getY();
-                if (action == MotionEvent.ACTION_DOWN) {
-                    active = true;
-                    lastTouchX = x;
-                    lastTouchY = y;
-                }
-                float dx = x - centerX;
-                float dy = y - centerY;
-                float distance = (float) Math.sqrt(dx * dx + dy * dy);
-                float limit = Math.max(1f, radius);
-                if (distance > limit) {
-                    dx = dx * limit / distance;
-                    dy = dy * limit / distance;
-                }
-                knobX = centerX + dx;
-                knobY = centerY + dy;
+            int actionIndex = event.getActionIndex();
 
-                if (cameraStick) {
-                    float deltaX = x - lastTouchX;
-                    float deltaY = y - lastTouchY;
-                    if (action == MotionEvent.ACTION_MOVE && (deltaX != 0 || deltaY != 0)) {
-                        float yaw = deltaX * 0.24f;
-                        float pitch = -deltaY * 0.24f;
-                        surface.queueEvent(() -> renderer.rotate(yaw, pitch));
-                    }
-                } else {
-                    final float forward = -dy / limit;
-                    final float strafe = dx / limit;
-                    surface.queueEvent(() -> renderer.setMovement(forward, strafe));
-                }
-                lastTouchX = x;
-                lastTouchY = y;
-                invalidate();
+            if (action == MotionEvent.ACTION_DOWN) {
+                active = true;
+                activePointerId = event.getPointerId(actionIndex);
+                lastTouchX = event.getX(actionIndex);
+                lastTouchY = event.getY(actionIndex);
+                updateJoystick(event.getX(actionIndex), event.getY(actionIndex), false);
                 return true;
             }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_UP) {
-                active = false;
-                knobX = centerX;
-                knobY = centerY;
-                if (!cameraStick) {
-                    surface.queueEvent(() -> renderer.setMovement(0f, 0f));
-                }
-                invalidate();
+
+            if (action == MotionEvent.ACTION_MOVE && active) {
+                int pointerIndex = event.findPointerIndex(activePointerId);
+                if (pointerIndex < 0) return true;
+                updateJoystick(event.getX(pointerIndex), event.getY(pointerIndex), true);
+                return true;
+            }
+
+            if (action == MotionEvent.ACTION_POINTER_UP
+                    && event.getPointerId(actionIndex) != activePointerId) {
+                return true;
+            }
+
+            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                    || (action == MotionEvent.ACTION_POINTER_UP
+                    && event.getPointerId(actionIndex) == activePointerId)) {
+                releaseJoystick();
                 return true;
             }
             return true;
+        }
+
+        private void updateJoystick(float x, float y, boolean allowCameraDelta) {
+            float dx = x - centerX;
+            float dy = y - centerY;
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            float limit = Math.max(1f, radius);
+            if (distance > limit) {
+                dx = dx * limit / distance;
+                dy = dy * limit / distance;
+            }
+            knobX = centerX + dx;
+            knobY = centerY + dy;
+
+            if (cameraStick) {
+                float deltaX = x - lastTouchX;
+                float deltaY = y - lastTouchY;
+                if (allowCameraDelta && (deltaX != 0 || deltaY != 0)) {
+                    float yaw = deltaX * 0.24f;
+                    float pitch = -deltaY * 0.24f;
+                    surface.queueEvent(() -> renderer.rotate(yaw, pitch));
+                }
+            } else {
+                final float forward = -dy / limit;
+                final float strafe = dx / limit;
+                surface.queueEvent(() -> renderer.setMovement(forward, strafe));
+            }
+            lastTouchX = x;
+            lastTouchY = y;
+            invalidate();
+        }
+
+        private void releaseJoystick() {
+            active = false;
+            activePointerId = MotionEvent.INVALID_POINTER_ID;
+            knobX = centerX;
+            knobY = centerY;
+            if (!cameraStick) {
+                surface.queueEvent(() -> renderer.setMovement(0f, 0f));
+            }
+            invalidate();
         }
     }
 
@@ -211,7 +235,10 @@ public final class MinecraftPreviewActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(IMMERSIVE_FLAGS);
     }
     @Override protected void onPause() {
-        if (surface != null) surface.onPause();
+        if (surface != null && renderer != null) {
+            surface.queueEvent(() -> renderer.setMovement(0f, 0f));
+            surface.onPause();
+        }
         super.onPause();
     }
 }
