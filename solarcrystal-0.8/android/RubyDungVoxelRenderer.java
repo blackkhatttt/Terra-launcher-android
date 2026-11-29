@@ -9,6 +9,7 @@ import com.universe.solarcrystal.RubyDungVoxelMesher;
 import com.universe.solarcrystal.RubyDungVoxelBlockWorldFactory;
 import com.universe.solarcrystal.RubyDungVoxelPlayerController;
 import com.universe.solarcrystal.RubyDungRayPicker;
+import com.universe.solarcrystal.RubyDungInputState;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -38,6 +39,7 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     private static final String[] PLACEABLE = { "grass", "dirt", "stone", "wood", "leaves" };
     private int selectedBlock;
     private volatile float forwardInput, strafeInput;
+    private final RubyDungInputState inputState = new RubyDungInputState();
     private volatile boolean jumpRequested;
     private long lastFrameNanos;
 
@@ -64,6 +66,7 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
         strafeInput = Math.max(-1f, Math.min(1f, strafe));
     }
     void jump() { jumpRequested = true; }
+    void setKeyState(int key, boolean down) { inputState.setKeyDown(key, down); }
     void rotate(float yawDelta, float pitchDelta) {
         player.rotate(yawDelta, pitchDelta);
     }
@@ -160,7 +163,14 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
         long now = System.nanoTime();
         double dt = Math.min(0.05, Math.max(0.0, (now - lastFrameNanos) / 1_000_000_000.0));
         lastFrameNanos = now;
-        player.tick(forwardInput, strafeInput, jumpRequested, dt);
+        float keyboardForward = (inputState.isKeyDown(RubyDungInputState.KEY_W) ? 1f : 0f)
+            - (inputState.isKeyDown(RubyDungInputState.KEY_S) ? 1f : 0f);
+        float keyboardStrafe = (inputState.isKeyDown(RubyDungInputState.KEY_D) ? 1f : 0f)
+            - (inputState.isKeyDown(RubyDungInputState.KEY_A) ? 1f : 0f);
+        float forward = Math.max(-1f, Math.min(1f, forwardInput + keyboardForward));
+        float strafe = Math.max(-1f, Math.min(1f, strafeInput + keyboardStrafe));
+        boolean jump = jumpRequested || inputState.isKeyDown(RubyDungInputState.KEY_SPACE);
+        player.tick(forward, strafe, jump, dt);
         jumpRequested = false;
 
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
