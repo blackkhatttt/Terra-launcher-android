@@ -58,7 +58,12 @@ for marker in ('actionButton("BREAK")', 'actionButton("PLACE")',
                'new JoystickView(false)', 'new JoystickView(true)',
                'if (cameraStick)', 'renderer.rotate(yaw, pitch)',
                'renderer.setMovement(forward, strafe)',
-               'MotionEvent.ACTION_DOWN', 'MotionEvent.ACTION_MOVE'):
+               'MotionEvent.ACTION_DOWN', 'MotionEvent.ACTION_MOVE',
+               'activePointerId = event.getPointerId(actionIndex)',
+               'event.findPointerIndex(activePointerId)',
+               'event.getPointerId(actionIndex) != activePointerId',
+               'private void releaseJoystick()',
+               'renderer.setMovement(0f, 0f)'):
     if marker not in activity:
         raise SystemExit(f"Missing Android touch control: {marker}")
 if activity.count("new JoystickView(") != 2:
@@ -73,4 +78,4 @@ for marker in ("void breakBlock()", "void placeBlock()", "void nextBlock()",
                "GLES20.glBufferData"):
     if marker not in renderer:
         raise SystemExit(f"Missing voxel interaction implementation: {marker}")
-print("SolarCrystal 0.9.12 touch controls and voxel block interaction integrated.")
+print("SolarCrystal 0.9.12 multitouch pointer tracking, pause reset and voxel block interaction integrated.")
