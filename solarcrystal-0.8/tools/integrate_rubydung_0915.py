@@ -7,7 +7,7 @@ repo = Path(__file__).resolve().parent.parent
 android = root / "terra-android"
 source = repo / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
 main = android / "src/main/java/com/terra/android/MainActivity.java"
-changelog = repo / "android/ChangelogActivity.java"
+changelog = android / "src/main/java/com/terra/android/ChangelogActivity.java"
 dest = android / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
 gradle = android / "build.gradle"
 
