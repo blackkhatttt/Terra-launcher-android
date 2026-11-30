@@ -15,7 +15,10 @@ checks = {
     "movement routed to renderer": "renderer.setMovement(forward, strafe)" in activity,
     "movement release resets velocity": "renderer.setMovement(0f, 0f)" in activity,
     "camera changes player yaw and pitch": "player.rotate(yawDelta, pitchDelta)" in renderer,
-    "movement advances player independently": "player.tick(forwardInput, strafeInput, jumpRequested, dt)" in renderer,
+    "joystick and keyboard movement are combined": "forwardInput + keyboardForward" in renderer
+        and "strafeInput + keyboardStrafe" in renderer,
+    "combined movement advances player": "player.tick(forward, strafe, jump, dt)" in renderer,
+    "jump input reaches player controller": "boolean jump = jumpRequested || inputState.isKeyDown" in renderer,
 }
 failed = [name for name, passed in checks.items() if not passed]
 for name, passed in checks.items():
