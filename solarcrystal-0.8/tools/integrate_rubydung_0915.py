@@ -7,6 +7,7 @@ repo = Path(__file__).resolve().parent.parent
 android = root / "terra-android"
 source = repo / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
 main = android / "src/main/java/com/terra/android/MainActivity.java"
+changelog = repo / "android/ChangelogActivity.java"
 dest = android / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
 gradle = android / "build.gradle"
 
@@ -20,6 +21,19 @@ text = main.read_text(encoding="utf-8")
 text = text.replace("VERSION 0.9.14", "VERSION 0.9.15")
 text = text.replace("SOLARCRYSTAL 0.9.14", "SOLARCRYSTAL 0.9.15")
 main.write_text(text, encoding="utf-8")
+
+if changelog.is_file():
+    changelog_text = changelog.read_text(encoding="utf-8")
+    if 'addEntry("0.9.15"' not in changelog_text:
+        anchor = '        addEntry("0.9.14"'
+        entry = '''        addEntry("0.9.15", "Texture pixel bridge",
+            "Added a tested ARGB-to-RGBA direct-buffer converter for the Android texture upload path.",
+            "GRAPHICS", "FOUNDATION");
+'''
+        if anchor not in changelog_text:
+            raise SystemExit("Changelog 0.9.14 insertion point missing")
+        changelog_text = changelog_text.replace(anchor, entry + anchor, 1)
+        changelog.write_text(changelog_text, encoding="utf-8")
 
 lines = gradle.read_text(encoding="utf-8").splitlines()
 codes = names = 0
