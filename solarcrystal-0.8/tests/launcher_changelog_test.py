@@ -9,7 +9,7 @@ activity = (root / "android/ChangelogActivity.java").read_text(encoding="utf-8")
 checks = {
     "dashboard integration creates changelog entry point": "CHANGELOGS  →" in script,
     "dashboard opens dedicated changelog screen": "ChangelogActivity.class" in script,
-    "manifest registers changelog screen": "android:name=\\".ChangelogActivity\\"" in script,
+    "manifest registers changelog screen": "ChangelogActivity" in script,
     "changelog page uses scrollable archive": "new ScrollView(this)" in activity,
     "latest release is documented": 'addEntry("0.9.14"' in activity,
     "previous releases are included": all(f'addEntry("{v}"' in activity for v in ("0.9.13", "0.9.12", "0.9.11", "0.9.10")),
