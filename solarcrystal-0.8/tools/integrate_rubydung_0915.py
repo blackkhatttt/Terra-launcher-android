@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Integrate the host-tested ARGB-to-RGBA texture bridge into SolarCrystal."""
+from pathlib import Path
+
+root = Path.cwd()
+repo = Path(__file__).resolve().parent.parent
+android = root / "terra-android"
+source = repo / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
+main = android / "src/main/java/com/terra/android/MainActivity.java"
+dest = android / "src/main/java/com/universe/solarcrystal/RubyDungTextureBridge.java"
+gradle = android / "build.gradle"
+
+if not source.is_file() or not main.is_file() or not gradle.is_file():
+    raise SystemExit("SolarCrystal Android project or texture bridge source is missing")
+
+dest.parent.mkdir(parents=True, exist_ok=True)
+dest.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+
+text = main.read_text(encoding="utf-8")
+text = text.replace("VERSION 0.9.14", "VERSION 0.9.15")
+text = text.replace("SOLARCRYSTAL 0.9.14", "SOLARCRYSTAL 0.9.15")
+main.write_text(text, encoding="utf-8")
+
+lines = gradle.read_text(encoding="utf-8").splitlines()
+codes = names = 0
+for i, line in enumerate(lines):
+    indent = line[:len(line) - len(line.lstrip())]
+    if line.strip().startswith("versionCode "):
+        lines[i] = indent + "versionCode 36"
+        codes += 1
+    elif line.strip().startswith("versionName "):
+        lines[i] = indent + "versionName '0.9.15'"
+        names += 1
+if not codes or not names:
+    raise SystemExit("Could not update Android version to 0.9.15")
+gradle.write_text("\n".join(lines) + "\n", encoding="utf-8")
+print("SolarCrystal 0.9.15 texture bridge integrated.")
