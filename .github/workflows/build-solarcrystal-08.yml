@@ -1,7 +1,7 @@
 # SolarCrystal 0.9.12 touch block interaction and dual-joystick regression suite
 # The integration script validates two split-motion JoystickView controls.
 # JVM regression tests validate placement, breaking, ray selection and mesh rebuild.
-name: Build Universe Launcher 0.9.12 - Touch Block Interaction
+name: Build Universe Launcher 0.9.14 - Dashboard and Changelogs
 # Keep Java string escapes intact in the 0.9.8 Android integration.
 # Retry after making legacy Gradle version normalization tolerant of multiple declarations.
 
@@ -22,7 +22,7 @@ env:
 
 jobs:
   build:
-    name: Build and verify SolarCrystal 0.9.12
+    name: Build and verify SolarCrystal 0.9.14
     runs-on: ubuntu-latest
     steps:
       - name: Checkout 0.8 branch
@@ -592,6 +592,20 @@ jobs:
           grep -q "RubyDungInputState" "$PROJECT_DIR/terra-android/src/main/java/com/terra/android/RubyDungVoxelRenderer.java"
           grep -q "dispatchKeyEvent(KeyEvent event)" "$PROJECT_DIR/terra-android/src/main/java/com/terra/android/MinecraftPreviewActivity.java"
           echo "SolarCrystal 0.9.13 hardware keyboard input bridge integrated."
+          python3 "$GITHUB_WORKSPACE/solarcrystal-0.8/tools/integrate_launcher_0914.py"
+          grep -q 'versionCode 35' "$PROJECT_DIR/terra-android/build.gradle"
+          grep -q "versionName '0.9.14'" "$PROJECT_DIR/terra-android/build.gradle"
+          grep -q "ChangelogActivity" "$PROJECT_DIR/terra-android/src/main/AndroidManifest.xml"
+          grep -q "CHANGELOGS" "$PROJECT_DIR/terra-android/src/main/java/com/terra/android/MainActivity.java"
+          grep -q 'addEntry("0.9.14"' "$PROJECT_DIR/terra-android/src/main/java/com/terra/android/ChangelogActivity.java"
+          echo "SolarCrystal 0.9.14 dashboard and changelog screen integrated."
+
+      - name: Test launcher dashboard and changelog 0.9.14
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$GITHUB_WORKSPACE/solarcrystal-0.8/tests/launcher_changelog_test.py"
+
 
       - name: Test voxel world editing and mesh rebuild 0.9.13
         shell: bash
@@ -767,7 +781,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Universe-Launcher-SolarCrystal-0.9.12
+          name: Universe-Launcher-SolarCrystal-0.9.14
           path: ${{ env.PROJECT_DIR }}/terra-android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
