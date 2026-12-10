@@ -1,4 +1,4 @@
-# SolarCrystal 0.9.12 touch block interaction and dual-joystick regression suite
+# SolarCrystal 0.9.17 GLES buffer bridge regression suite (position assertion corrected)
 # The integration script validates two split-motion JoystickView controls.
 # JVM regression tests validate placement, breaking, ray selection and mesh rebuild.
 name: Build Universe Launcher 0.9.17 - GLES buffer bridge
