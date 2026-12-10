@@ -43,7 +43,7 @@ public final class RubyDungGLESBufferBridgeTest {
         check(positions.order().equals(ByteOrder.nativeOrder()), "position native byte order");
         check(positions.remaining() == 12 && colors.remaining() == 16
                 && uv.remaining() == 8 && indices.remaining() == 6, "buffer remaining sizes");
-        check(positions.get(0) == -1.0f && positions.get(4) == 1.0f, "position contents");
+        check(positions.get(0) == -1.0f && positions.get(3) == 1.0f, "position contents");
         check(Math.abs(colors.get(0) - 0.2f) < 0.00001f, "color contents");
         check(uv.get(0) == 0.25f && uv.get(1) == 0.75f, "UV contents");
         int[] expected = {0, 1, 2, 0, 2, 3};
