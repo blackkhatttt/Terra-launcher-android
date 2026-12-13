@@ -10,6 +10,7 @@ import com.universe.solarcrystal.RubyDungVoxelBlockWorldFactory;
 import com.universe.solarcrystal.RubyDungVoxelPlayerController;
 import com.universe.solarcrystal.RubyDungRayPicker;
 import com.universe.solarcrystal.RubyDungInputState;
+import com.universe.solarcrystal.RubyDungGLESBufferBridge;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -47,19 +48,11 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
         world = new RubyDungVoxelBlockWorldFactory().createTestWorld();
         player = new RubyDungVoxelPlayerController(world, 0.5, 5.0, 0.5);
         RubyDungVoxelMeshData data = RubyDungVoxelMeshData.from(RubyDungVoxelMesher.build(world));
-        FloatBuffer positions = floats(data.positions());
-        FloatBuffer normals = floats(data.normals());
-        FloatBuffer colors = floats(data.colors());
-        ShortBuffer indices = shorts(data.indices());
-        indexCount = data.indexCount();
-        pendingPositions = positions;
-        pendingNormals = normals;
-        pendingColors = colors;
-        pendingIndices = indices;
+        pendingUpload = RubyDungGLESBufferBridge.fromVoxelMesh(data);
+        indexCount = pendingUpload.getIndexCount();
     }
 
-    private final FloatBuffer pendingPositions, pendingNormals, pendingColors;
-    private final ShortBuffer pendingIndices;
+    private RubyDungGLESBufferBridge.UploadData pendingUpload;
 
     void setMovement(float forward, float strafe) {
         forwardInput = Math.max(-1f, Math.min(1f, forward));
@@ -121,15 +114,9 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     private void rebuildMesh() {
         RubyDungVoxelMeshData data = RubyDungVoxelMeshData.from(
             RubyDungVoxelMesher.build(world));
-        FloatBuffer positions = floats(data.positions());
-        FloatBuffer normals = floats(data.normals());
-        FloatBuffer colors = floats(data.colors());
-        ShortBuffer indices = shorts(data.indices());
-        indexCount = data.indexCount();
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[0], positions, positions.capacity() * 4);
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[1], normals, normals.capacity() * 4);
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[2], colors, colors.capacity() * 4);
-        uploadBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, buffers[3], indices, indices.capacity() * 2);
+        pendingUpload = RubyDungGLESBufferBridge.fromVoxelMesh(data);
+        indexCount = pendingUpload.getIndexCount();
+        uploadPendingMesh();
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
     }
@@ -144,10 +131,7 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
         colorHandle = GLES20.glGetAttribLocation(program, "aColor");
         mvpHandle = GLES20.glGetUniformLocation(program, "uMvp");
         GLES20.glGenBuffers(4, buffers, 0);
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[0], pendingPositions, pendingPositions.capacity() * 4);
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[1], pendingNormals, pendingNormals.capacity() * 4);
-        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[2], pendingColors, pendingColors.capacity() * 4);
-        uploadBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, buffers[3], pendingIndices, pendingIndices.capacity() * 2);
+        uploadPendingMesh();
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
         lastFrameNanos = System.nanoTime();
@@ -205,6 +189,18 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisableVertexAttribArray(colorHandle);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
+    }
+
+    private void uploadPendingMesh() {
+        if (pendingUpload == null) return;
+        FloatBuffer positions = pendingUpload.getPositions();
+        FloatBuffer normals = pendingUpload.getNormals();
+        FloatBuffer colors = pendingUpload.getColors();
+        ShortBuffer indices = pendingUpload.getIndices();
+        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[0], positions, pendingUpload.getPositionBytes());
+        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[1], normals, pendingUpload.getNormalBytes());
+        uploadBuffer(GLES20.GL_ARRAY_BUFFER, buffers[2], colors, pendingUpload.getColorBytes());
+        uploadBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, buffers[3], indices, pendingUpload.getIndexBytes());
     }
 
     private static void uploadBuffer(int target, int id, java.nio.Buffer data, int size) {
