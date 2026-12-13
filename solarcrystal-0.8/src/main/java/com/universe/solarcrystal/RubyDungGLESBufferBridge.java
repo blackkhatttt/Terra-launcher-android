@@ -14,17 +14,33 @@ public final class RubyDungGLESBufferBridge {
 
     public static UploadData fromMesh(RubyDungGLCompat.MeshData mesh) {
         if (mesh == null) throw new IllegalArgumentException("Mesh must not be null.");
-        return fromArrays(mesh.getPositions(), mesh.getColors(),
+        return fromArrays(mesh.getPositions(), null, mesh.getColors(),
                 mesh.getTexCoords(), mesh.getIndices());
+    }
+
+    public static UploadData fromVoxelMesh(RubyDungVoxelMeshData mesh) {
+        if (mesh == null) throw new IllegalArgumentException("Voxel mesh must not be null.");
+        short[] source = mesh.indices();
+        int[] indices = new int[source.length];
+        for (int i = 0; i < source.length; i++) indices[i] = source[i] & 0xffff;
+        return fromArrays(mesh.positions(), mesh.normals(), mesh.colors(),
+                new float[mesh.vertexCount() * 2], indices);
     }
 
     public static UploadData fromArrays(float[] positions, float[] colors,
             float[] texCoords, int[] indices) {
+        return fromArrays(positions, null, colors, texCoords, indices);
+    }
+
+    private static UploadData fromArrays(float[] positions, float[] normals,
+            float[] colors, float[] texCoords, int[] indices) {
         if (positions == null || colors == null || texCoords == null || indices == null)
             throw new IllegalArgumentException("Mesh arrays must not be null.");
         if (positions.length == 0 || positions.length % 3 != 0)
             throw new IllegalArgumentException("Positions must contain complete XYZ vertices.");
         int vertexCount = positions.length / 3;
+        if (normals != null && normals.length != vertexCount * 3)
+            throw new IllegalArgumentException("Normal array must contain XYZ for every vertex.");
         if (colors.length != vertexCount * 4)
             throw new IllegalArgumentException("Color array must contain RGBA for every vertex.");
         if (texCoords.length != vertexCount * 2)
@@ -35,6 +51,8 @@ public final class RubyDungGLESBufferBridge {
             throw new IllegalArgumentException("Mesh exceeds 16-bit GLES index capacity.");
 
         for (float value : positions) requireFinite(value, "position");
+        if (normals != null)
+            for (float value : normals) requireFinite(value, "normal");
         for (float value : colors) requireFinite(value, "color");
         for (float value : texCoords) requireFinite(value, "texture coordinate");
         for (int index : indices) {
@@ -43,11 +61,12 @@ public final class RubyDungGLESBufferBridge {
         }
 
         FloatBuffer positionBuffer = directFloats(positions);
+        FloatBuffer normalBuffer = normals == null ? null : directFloats(normals);
         FloatBuffer colorBuffer = directFloats(colors);
         FloatBuffer uvBuffer = directFloats(texCoords);
         ShortBuffer indexBuffer = directShorts(indices);
         return new UploadData(vertexCount, indices.length, positionBuffer,
-                colorBuffer, uvBuffer, indexBuffer);
+                normalBuffer, colorBuffer, uvBuffer, indexBuffer);
     }
 
     private static FloatBuffer directFloats(float[] values) {
@@ -77,15 +96,17 @@ public final class RubyDungGLESBufferBridge {
         private final int vertexCount;
         private final int indexCount;
         private final FloatBuffer positions;
+        private final FloatBuffer normals;
         private final FloatBuffer colors;
         private final FloatBuffer texCoords;
         private final ShortBuffer indices;
 
         private UploadData(int vertexCount, int indexCount, FloatBuffer positions,
-                FloatBuffer colors, FloatBuffer texCoords, ShortBuffer indices) {
+                FloatBuffer normals, FloatBuffer colors, FloatBuffer texCoords, ShortBuffer indices) {
             this.vertexCount = vertexCount;
             this.indexCount = indexCount;
             this.positions = positions;
+            this.normals = normals;
             this.colors = colors;
             this.texCoords = texCoords;
             this.indices = indices;
@@ -95,10 +116,13 @@ public final class RubyDungGLESBufferBridge {
         public int getIndexCount() { return indexCount; }
         public int getTriangleCount() { return indexCount / 3; }
         public FloatBuffer getPositions() { return positions.asReadOnlyBuffer(); }
+        public boolean hasNormals() { return normals != null; }
+        public FloatBuffer getNormals() { return normals == null ? null : normals.asReadOnlyBuffer(); }
         public FloatBuffer getColors() { return colors.asReadOnlyBuffer(); }
         public FloatBuffer getTexCoords() { return texCoords.asReadOnlyBuffer(); }
         public ShortBuffer getIndices() { return indices.asReadOnlyBuffer(); }
         public int getPositionBytes() { return positions.capacity() * 4; }
+        public int getNormalBytes() { return normals == null ? 0 : normals.capacity() * 4; }
         public int getColorBytes() { return colors.capacity() * 4; }
         public int getTexCoordBytes() { return texCoords.capacity() * 4; }
         public int getIndexBytes() { return indices.capacity() * 2; }
