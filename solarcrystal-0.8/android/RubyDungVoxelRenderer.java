@@ -11,6 +11,7 @@ import com.universe.solarcrystal.RubyDungVoxelPlayerController;
 import com.universe.solarcrystal.RubyDungRayPicker;
 import com.universe.solarcrystal.RubyDungInputState;
 import com.universe.solarcrystal.RubyDungGLESBufferBridge;
+import com.universe.solarcrystal.RubyDungSurfaceLifecycle;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -43,6 +44,7 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     private final RubyDungInputState inputState = new RubyDungInputState();
     private volatile boolean jumpRequested;
     private long lastFrameNanos;
+    private final RubyDungSurfaceLifecycle surfaceLifecycle = new RubyDungSurfaceLifecycle();
 
     RubyDungVoxelRenderer() {
         world = new RubyDungVoxelBlockWorldFactory().createTestWorld();
@@ -53,6 +55,11 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     }
 
     private RubyDungGLESBufferBridge.UploadData pendingUpload;
+
+    void setHostResumed(boolean resumed) {
+        if (resumed) surfaceLifecycle.onHostResume();
+        else surfaceLifecycle.onHostPause();
+    }
 
     void setMovement(float forward, float strafe) {
         forwardInput = Math.max(-1f, Math.min(1f, forward));
@@ -122,6 +129,7 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     }
 
     @Override public void onSurfaceCreated(GL10 gl, EGLConfig config) {
+        surfaceLifecycle.onSurfaceCreated();
         GLES20.glClearColor(0.48f, 0.70f, 0.91f, 1f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
@@ -138,12 +146,14 @@ final class RubyDungVoxelRenderer implements GLSurfaceView.Renderer {
     }
 
     @Override public void onSurfaceChanged(GL10 gl, int width, int height) {
+        surfaceLifecycle.onSurfaceChanged(width, height);
         int w = Math.max(1, width), h = Math.max(1, height);
         GLES20.glViewport(0, 0, w, h);
         Matrix.perspectiveM(projection, 0, 70f, (float) w / h, 0.1f, 120f);
     }
 
     @Override public void onDrawFrame(GL10 gl) {
+        if (!surfaceLifecycle.isReadyForRendering()) return;
         long now = System.nanoTime();
         double dt = Math.min(0.05, Math.max(0.0, (now - lastFrameNanos) / 1_000_000_000.0));
         lastFrameNanos = now;
