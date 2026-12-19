@@ -221,7 +221,10 @@ public final class MinecraftPreviewActivity extends Activity {
             knobX = centerX;
             knobY = centerY;
             if (!cameraStick) {
-                surface.queueEvent(() -> renderer.setMovement(0f, 0f));
+                surface.queueEvent(() -> {
+                renderer.setMovement(0f, 0f);
+                renderer.setHostResumed(false);
+            });
             }
             invalidate();
         }
@@ -258,6 +261,7 @@ public final class MinecraftPreviewActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (surface != null) surface.onResume();
+        if (renderer != null) surface.queueEvent(() -> renderer.setHostResumed(true));
         getWindow().getDecorView().setSystemUiVisibility(IMMERSIVE_FLAGS);
     }
     @Override protected void onPause() {
