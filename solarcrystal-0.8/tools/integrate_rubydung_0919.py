@@ -35,13 +35,13 @@ main.write_text(main_text, encoding="utf-8")
 if changelog.is_file():
     content = changelog.read_text(encoding="utf-8")
     if 'addEntry("0.9.19"' not in content:
-        anchor = '        addEntry("0.9.18"'
+        anchor = '        addEntry("0.9.16"'
         entry = '''        addEntry("0.9.19", "Android surface lifecycle tracking",
             "Tracks EGL context generations, viewport readiness and Activity pause/resume state; the preview renderer waits for a valid resumed surface before drawing.",
             "GRAPHICS", "LIFECYCLE");
 '''
         if anchor not in content:
-            raise SystemExit("Changelog 0.9.18 insertion point missing")
+            raise SystemExit("Changelog 0.9.16 insertion point missing")
         content = content.replace(anchor, entry + anchor, 1)
         changelog.write_text(content, encoding="utf-8")
 
